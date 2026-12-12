@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { Anvil, BadgePercent, Barrel, Beer, Bird, Bomb, CakeSlice, CalendarCheck, CalendarPlus, ChefHat, Clover, Coins, Compass, ConciergeBell, Crown, Flag, Gavel, Gem, Gift, Ham, HandPlatter, Heart, HeartHandshake, Hourglass, Landmark, Map as MapIcon, Martini, MirrorRound, PartyPopper, PiggyBank, Plane, Rocket, Ruler, Scale, ScrollText, Shuffle, Snail, Sparkles, Star, Store, Swords, Tent, ThumbsDown, TreePine, TrendingDown, Trophy, User, UserPlus, UsersRound, UtensilsCrossed, Wheat, Wind } from '@lucide/vue'
+import { Anvil, BadgePercent, Barrel, Beer, Bird, Bomb, CakeSlice, CalendarCheck, ChefHat, Clover, Coins, Compass, ConciergeBell, Crown, Flag, Gavel, Gem, Gift, Ham, HandPlatter, Heart, HeartHandshake, Hourglass, Landmark, Map as MapIcon, Martini, MirrorRound, PartyPopper, PiggyBank, Plane, Rocket, Ruler, Scale, ScrollText, Shuffle, Snail, Sparkles, Star, Store, Swords, Tent, ThumbsDown, TreePine, TrendingDown, Trophy, User, UserPlus, UsersRound, UtensilsCrossed, Wheat, Wind } from '@lucide/vue'
 import { Arbeitsamt, enlarge, Geldsack, Gruppe, KoelnerDom, KoelschStange, Kreuz, KurzFrei, Kurze, Laeufer, Schaf, StangeEuro, StangeLeer } from '@/lib/award-icons'
 import type { Category, Coords, Participant, Visit } from '#shared/types'
 import { byDate as sortByDate, CATEGORIES, heads, mean, raterNames } from '@/lib/stats'
@@ -104,7 +104,6 @@ export const AWARD_DEFS: AwardDef[] = [
   def({ type: 'welt', scope: 'brauhaus', label: 'Weltenbummler', icon: Plane, tone: 'neutral', hint: 'Stammtisch außerhalb von Köln', explain: 'Ein Stammtisch, der nicht in Köln stattfand.' }),
 
   // ---- Mitglieder ----
-  def({ type: 'm-fleissig', scope: 'mitglied', label: 'Fleißig', icon: CalendarPlus, tone: 'good', hint: 'Hat die meisten Abende geplant', explain: 'Das Mitglied, das die meisten Stammtische geplant hat. Bei Gleichstand gewinnt, wer zuletzt geplant hat.' }),
   def({ type: 'm-planer', scope: 'mitglied', label: 'Bester Planer', icon: Crown, tone: 'good', hint: 'Höchste Ø Bewertung der selbst geplanten Abende', explain: 'Das Mitglied, dessen geplante Abende im Schnitt die höchste Gesamtbewertung bekommen haben. Bei Gleichstand gewinnt, wer mehr Abende geplant hat.' }),
   def({ type: 'm-dauergast', scope: 'mitglied', label: 'Dauergast', icon: CalendarCheck, tone: 'good', hint: 'Die meisten Besuche', explain: 'Das Mitglied, das bei den meisten Stammtischen dabei war.' }),
   def({ type: 'm-treu', scope: 'mitglied', label: 'Treue Seele', icon: Heart, tone: 'good', hint: 'Höchste Anwesenheit seit Beitritt', explain: `Das Mitglied mit der höchsten Anwesenheitsquote seit dem eigenen ersten Besuch.` }),
@@ -377,8 +376,6 @@ export function computeMemberAwards(visits: Visit[], participants: Participant[]
       ausgaben: enough && billShares.length ? mean(billShares) : null,
       vote: enough ? mean(own) : null,
       schwankung: enough ? Math.sqrt(mean(own.map(x => (x - mean(own)) ** 2))) : null,
-      geplant: planned.length,
-      zuletztGeplant: planned.at(-1)?.date ?? '',
       planerScore: plannedScored.length ? mean(plannedScored.map(v => v.averages.gesamt!)) : null,
       planerScored: plannedScored.length,
       abweichung: enough && gesamtDiffs.length ? mean(gesamtDiffs.map(Math.abs)) : null,
@@ -423,10 +420,6 @@ export function computeMemberAwards(visits: Visit[], participants: Participant[]
     extreme(stats, get, dir).filter(e => (dir === 'max' ? e.x > 0 : e.x < 0))
   give('m-flexibel', extreme(stats, s => s.schwankung, 'max'), x => `± ${formatNumber(x, 2)} Punkte`)
   give('m-eisern', extreme(stats, s => s.schwankung, 'min'), x => `± ${formatNumber(x, 2)} Punkte`)
-  // planning rotates, so ties are common: the one who planned most recently wins
-  const fleissig = positive('max', s => s.geplant)
-  const latest = fleissig.map(e => e.item.zuletztGeplant).sort().at(-1)
-  give('m-fleissig', fleissig.filter(e => e.item.zuletztGeplant === latest), x => `${formatNumber(x)} Abende geplant`)
   give('m-querdenker', extreme(stats, s => s.abweichung, 'max'), x => `± ${formatNumber(x, 2)} Punkte`)
   give('m-herdentier', extreme(stats, s => s.abweichung, 'min'), x => `± ${formatNumber(x, 2)} Punkte`)
   give('m-servicekritiker', positive('min', s => s.service), x => `${signed(x)} Punkte beim Service`)

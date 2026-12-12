@@ -20,6 +20,7 @@ export const CHANGELOG: [Release, ...Release[]] = [
       'Die Timeline zeigt zu jedem Stammtisch, welche Awards gewechselt haben',
       'Zwei neue Mitglieder-Awards: Snob und Harzer',
       'Millionär wird jetzt, wer pro Abend am meisten ausgibt. Die teuersten geplanten Abende bekommen den Snob',
+      'Den Award Fleißig gibt es nicht mehr',
       'Changelog mit Versionsnummern',
     ],
   },
