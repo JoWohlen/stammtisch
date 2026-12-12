@@ -1,6 +1,6 @@
 import type { Component } from 'vue'
-import { Anvil, BadgePercent, Barrel, Beer, Bird, Bomb, CakeSlice, CalendarCheck, CalendarPlus, ChefHat, Clover, Coins, Compass, ConciergeBell, Crown, Flag, Gavel, Gem, Gift, Ham, HandPlatter, Heart, HeartHandshake, Hourglass, Landmark, Map as MapIcon, MirrorRound, PartyPopper, PiggyBank, Plane, Rocket, Ruler, Scale, ScrollText, Shuffle, Snail, Sparkles, Star, Store, Swords, Tent, ThumbsDown, TreePine, TrendingDown, Trophy, User, UserPlus, UsersRound, UtensilsCrossed, Wheat, Wind } from '@lucide/vue'
-import { enlarge, Geldsack, Gruppe, KoelnerDom, KoelschStange, Kreuz, KurzFrei, Kurze, Laeufer, Schaf, StangeEuro, StangeLeer } from '@/lib/award-icons'
+import { Anvil, BadgePercent, Barrel, Beer, Bird, Bomb, CakeSlice, CalendarCheck, CalendarPlus, ChefHat, Clover, Coins, Compass, ConciergeBell, Crown, Flag, Gavel, Gem, Gift, Ham, HandPlatter, Heart, HeartHandshake, Hourglass, Landmark, Map as MapIcon, Martini, MirrorRound, PartyPopper, PiggyBank, Plane, Rocket, Ruler, Scale, ScrollText, Shuffle, Snail, Sparkles, Star, Store, Swords, Tent, ThumbsDown, TreePine, TrendingDown, Trophy, User, UserPlus, UsersRound, UtensilsCrossed, Wheat, Wind } from '@lucide/vue'
+import { Arbeitsamt, enlarge, Geldsack, Gruppe, KoelnerDom, KoelschStange, Kreuz, KurzFrei, Kurze, Laeufer, Schaf, StangeEuro, StangeLeer } from '@/lib/award-icons'
 import type { Category, Coords, Participant, Visit } from '#shared/types'
 import { byDate as sortByDate, CATEGORIES, heads, mean, raterNames } from '@/lib/stats'
 import { formatDate, formatEuro, formatNumber, formatScore, formatUpTo1 } from '@/lib/format'
@@ -128,7 +128,9 @@ export const AWARD_DEFS: AwardDef[] = [
   def({ type: 'm-entdecker', scope: 'mitglied', label: 'Entdecker', icon: Compass, tone: 'good', hint: 'Geplante Abende am weitesten vom Dom', explain: 'Das Mitglied, dessen geplante Abende im Schnitt am weitesten vom Kölner Dom entfernt waren (Luftlinie).' }),
   def({ type: 'm-lokalpatriot', scope: 'mitglied', label: 'Lokalpatriot', icon: KoelnerDom, tone: 'good', hint: 'Geplante Abende am nächsten am Dom', explain: 'Das Gegenteil von Entdecker: das Mitglied, dessen geplante Abende im Schnitt am nächsten am Kölner Dom lagen (Luftlinie).' }),
   def({ type: 'm-sparfuchs', scope: 'mitglied', label: 'Schnäppchenjäger', icon: Coins, tone: 'good', hint: 'Günstigste geplante Abende', explain: `Das Mitglied, dessen geplante Abende im Schnitt die niedrigste Rechnung pro Kopf hatten. Zählt erst ab ${MIN_PLANNED} geplanten Abenden.` }),
-  def({ type: 'm-luxus', scope: 'mitglied', label: 'Millionär', icon: Gem, tone: 'bad', hint: 'Teuerste geplante Abende', explain: `Das Mitglied, dessen geplante Abende im Schnitt die höchste Rechnung pro Kopf hatten. Zählt erst ab ${MIN_PLANNED} geplanten Abenden.` }),
+  def({ type: 'm-snob', scope: 'mitglied', label: 'Snob', icon: Martini, tone: 'bad', hint: 'Teuerste geplante Abende', explain: `Das Mitglied, dessen geplante Abende im Schnitt die höchste Rechnung pro Kopf hatten. Zählt erst ab ${MIN_PLANNED} geplanten Abenden.` }),
+  def({ type: 'm-harzer', scope: 'mitglied', label: 'Harzer', icon: Arbeitsamt, tone: 'neutral', hint: 'Gibt pro Abend am wenigsten aus', explain: `Das Mitglied mit den niedrigsten Ø Ausgaben pro Abend. Pro Abend wird die Rechnung gleichmäßig auf alle Anwesenden (Mitglieder und Gäste) verteilt. Zählt erst ab ${MIN_MEMBER_VISITS} Besuchen.` }),
+  def({ type: 'm-millionaer', scope: 'mitglied', label: 'Millionär', icon: Gem, tone: 'neutral', hint: 'Gibt pro Abend am meisten aus', explain: `Das Mitglied mit den höchsten Ø Ausgaben pro Abend. Pro Abend wird die Rechnung gleichmäßig auf alle Anwesenden (Mitglieder und Gäste) verteilt. Zählt erst ab ${MIN_MEMBER_VISITS} Besuchen.` }),
   def({ type: 'm-glueck', scope: 'mitglied', label: 'Glücksbringer', icon: Clover, tone: 'good', hint: 'Mit ihm werden die Abende besser bewertet', explain: `Das Mitglied, bei dessen Anwesenheit die Abende im Schnitt am deutlichsten besser bewertet werden als ohne. Zählt erst, wenn es mindestens ${MIN_GLUECK} Abende mit und ohne das Mitglied gibt.` }),
   def({ type: 'm-1812', scope: 'mitglied', label: 'Johannes W. Achtzehnter Zwölfter', icon: Gift, tone: 'good', hint: 'Heißt Johannes W. und hat am 18.12. Geburtstag', hidden: true }),
   def({ type: 'm-gruender', scope: 'mitglied', label: 'Gründungsmitglied', icon: Flag, tone: 'neutral', hint: 'Beim ersten Stammtisch dabei', explain: 'Alle, die schon beim allerersten Stammtisch dabei waren.' }),
@@ -313,6 +315,7 @@ export function computeMemberAwards(visits: Visit[], participants: Participant[]
     })
     const literShares = attended.flatMap(v => (v.liter != null && heads(v) ? [v.liter / heads(v)] : []))
     const kurzeShares = attended.flatMap(v => (v.kurze != null && heads(v) ? [v.kurze / heads(v)] : []))
+    const billShares = attended.map(pricePerHead).filter((x): x is number => x != null)
     const planned = byDate.filter(v => v.planer === name)
     const plannedScored = planned.filter(v => v.averages.gesamt != null)
     const possible = byDate.filter(v => v.date >= joined.date).length
@@ -371,6 +374,7 @@ export function computeMemberAwards(visits: Visit[], participants: Participant[]
       quote: attended.length / possible,
       bier: enough && literShares.length ? mean(literShares) : null,
       kurze: enough && kurzeShares.length ? mean(kurzeShares) : null,
+      ausgaben: enough && billShares.length ? mean(billShares) : null,
       vote: enough ? mean(own) : null,
       schwankung: enough ? Math.sqrt(mean(own.map(x => (x - mean(own)) ** 2))) : null,
       geplant: planned.length,
@@ -435,7 +439,9 @@ export function computeMemberAwards(visits: Visit[], participants: Participant[]
   give('m-entdecker', extreme(stats, s => s.domDistanz, 'max'), x => `Ø ${km(x)} vom Dom`)
   give('m-lokalpatriot', extreme(stats, s => s.domDistanz, 'min'), x => `Ø ${km(x)} vom Dom`)
   give('m-sparfuchs', extreme(stats, s => s.planerPreis, 'min'), x => `Ø ${euro(x)} pro Kopf`)
-  give('m-luxus', extreme(stats, s => s.planerPreis, 'max'), x => `Ø ${euro(x)} pro Kopf`)
+  give('m-snob', extreme(stats, s => s.planerPreis, 'max'), x => `Ø ${euro(x)} pro Kopf`)
+  give('m-harzer', extreme(stats, s => s.ausgaben, 'min'), x => `Ø ${euro(x)} pro Abend`)
+  give('m-millionaer', extreme(stats, s => s.ausgaben, 'max'), x => `Ø ${euro(x)} pro Abend`)
   give('m-glueck', positive('max', s => s.glueck), x => `${signed(x)} Punkte`)
 
   // hardcoded on purpose: a personal award for these two

@@ -132,3 +132,18 @@ export const Kreuz = icon('kreuz', [
   'M12 2.5v19',
   'M5 8h14',
 ], 3.5)
+
+/** the round "A" of the Bundesagentur für Arbeit, for the Harzer: the logo is a solid disc with the A cut
+ * out, so unlike the other icons it is filled instead of stroked */
+export const Arbeitsamt: FunctionalComponent = (_, { attrs }) => h('svg', {
+  xmlns: 'http://www.w3.org/2000/svg',
+  width: 24,
+  height: 24,
+  viewBox: '1.6 1.6 20.8 20.8', // tighter than the disc, so it is drawn bigger; needs the visible overflow below
+  class: 'lucide lucide-arbeitsamt',
+  ...attrs,
+  style: [attrs.style, { overflow: 'visible' }],
+  fill: 'currentColor',
+  stroke: 'none',
+}, [h('path', { d: 'M1 12C1 5.93 5.93 1 12 1C18.07 1 23 5.93 23 12C23 18.07 18.07 23 12 23C9.31 23 6.85 22.03 4.93 20.43C6.73 17.46 11.98 8.64 11.98 8.64L14.57 12.99C14.57 12.99 13.21 12.99 11.97 12.99C10.73 12.98 10.37 13.25 9.83 14.07C9.38 14.75 8.33 16.54 8.3 16.58C8.18 16.77 8.25 16.96 8.54 16.96H21.24C21.5 16.96 21.65 16.79 21.48 16.56L12.19 1.37C12.07 1.16 11.87 1.18 11.76 1.37L2.29 17.17C1.47 15.63 1 13.87 1 12Z' })])
+Arbeitsamt.displayName = 'arbeitsamt'

@@ -207,20 +207,3 @@ useHorizontalSwipe((d) => {
   }
 }
 </style>
-
-<style>
-/* the arrows of the swipe hint nudge outwards now and then (global: used by Tailwind animate-[…] classes) */
-@keyframes swipe-hint-left {
-  0%, 60%, 100% { transform: translateX(0); }
-  75% { transform: translateX(-3px); }
-}
-@keyframes swipe-hint-right {
-  0%, 60%, 100% { transform: translateX(0); }
-  75% { transform: translateX(3px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  [class*="swipe-hint-"] {
-    animation: none !important;
-  }
-}
-</style>

@@ -1,6 +1,7 @@
 import type { Category, Coords, Lage, StammtischData, Visit } from '#shared/types'
 import raw from '../../data/stammtisch.json'
 import { AWARD_DEFS, computeAwards, computeMemberAwards, type Award } from '@/lib/awards'
+import { type AwardChange, computeAwardChanges, computeAwardHistory } from '@/lib/award-history'
 import { computeFunFacts } from '@/lib/funfacts'
 import { distance } from '@/lib/geo'
 import { CATEGORIES, groupBy, heads, mean, sum } from '@/lib/stats'
@@ -343,6 +344,12 @@ const getAwardMentions = (type: string): AwardMention[] => awardMentions().get(t
 
 const funFacts = lazy(() => computeFunFacts(visits, data.participants))
 
+/** who held which award after every Stammtisch: replays all award rules once per evening */
+const awardHistory = lazy(() => computeAwardHistory(visits, data.participants))
+/** the same per evening (by visit nr): which awards changed hands */
+const awardChanges = lazy(() => computeAwardChanges(awardHistory()))
+const getAwardChanges = (nr: number): AwardChange[] => awardChanges().get(nr) ?? []
+
 /** All data is static (imported at build time), so no reactivity is needed. */
 const memberSlugs = new Map(data.participants.map(p => [p.name, p.slug]))
 /** route to a member's page, or null for names without one */
@@ -370,6 +377,10 @@ export function useStammtisch() {
     get funFacts() {
       return funFacts()
     },
+    /** worked out on first use; replays the award rules for every evening, so not cheap */
+    getAwardHistory: awardHistory,
+    /** needs the award history too, so the first call is just as slow */
+    getAwardChanges,
     memberPath,
   }
 }

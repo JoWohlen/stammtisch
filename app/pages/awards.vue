@@ -1,175 +1,162 @@
 <script setup lang="ts">
-import { ChevronDown, Store, Users } from '@lucide/vue'
-import { AWARD_DEFS, type AwardDef, type AwardScope } from '@/lib/awards'
-import type { Component } from 'vue'
-import { formatDate } from '@/lib/format'
-import { TONE_COLOR } from '@/lib/score-color'
+import { ChevronLeft, ChevronRight } from '@lucide/vue'
+import { AWARD_ANSICHT_KEYS as keys, AWARD_ANSICHTEN, isAwardAnsicht, type AwardAnsicht } from '@/lib/award-ansichten'
 
 useHead({ title: 'Awards · Stammtisch-Tracker' })
 
-const { getAwardMentions } = useStammtisch()
+/** Übersicht and Verlauf as tabs that can be swiped, like the categories on /analyse */
+const ansicht = ref<AwardAnsicht>('uebersicht')
+const aktiv = computed(() => AWARD_ANSICHTEN.find(a => a.key === ansicht.value)!)
+const prev = computed(() => AWARD_ANSICHTEN[keys.indexOf(ansicht.value) - 1] ?? null)
+const next = computed(() => AWARD_ANSICHTEN[keys.indexOf(ansicht.value) + 1] ?? null)
+/** slide direction of the last switch, for the transition */
+const dir = ref<'next' | 'prev'>('next')
+const content = ref<HTMLElement | null>(null)
 
-const SECTIONS: { scope: AwardScope, id: string, nav: string, icon: Component, title: string, description: string }[] = [
-  { scope: 'brauhaus', id: 'brauhaeuser', nav: 'Brauhäuser', icon: Store, title: 'Brauhaus-Awards', description: 'Werden an einzelne Besuche vergeben. Bei Gleichstand gewinnen alle.' },
-  { scope: 'mitglied', id: 'mitglieder', nav: 'Mitglieder', icon: Users, title: 'Mitglieder-Awards', description: 'Werden an Mitglieder vergeben. Bei Gleichstand gewinnen alle.' },
-]
-// every award is listed, also those nobody has won yet
-const sections = SECTIONS.map(s => ({
-  ...s,
-  awards: AWARD_DEFS.filter(d => d.scope === s.scope && !d.hidden)
-    .map(d => ({ def: d, mentions: getAwardMentions(d.type) })),
-}))
-const shown = new Set(sections.flatMap(s => s.awards.map(a => a.def.type)))
-
-/** award opened via #type (link from an award badge) gets highlighted and its list unfolded */
+// ?ansicht=… keeps the tab on reload and in shared links (read after hydration, the prerendered page shows the first)
 const route = useRoute()
-const target = ref<string | null>(null)
-const openLists = ref(new Set<string>())
-const fromHash = () => {
-  const t = decodeURIComponent(route.hash.slice(1))
-  target.value = shown.has(t) ? t : null
-  if (target.value) openLists.value.add(target.value)
-}
-// after hydration only: the hash never reaches the prerendered HTML
-onMounted(fromHash)
-watch(() => route.hash, fromHash)
+const router = useRouter()
+onMounted(() => {
+  const q = route.query.ansicht
+  if (isAwardAnsicht(q)) ansicht.value = q
+})
 
-/** md: two columns, so cards 2k and 2k+1 share a row; true if either has its list unfolded */
-const rowOpen = (awards: { def: AwardDef }[], i: number) => {
-  const start = i - (i % 2)
-  return awards.slice(start, start + 2).some(a => openLists.value.has(a.def.type))
+function show(a: AwardAnsicht) {
+  if (a === ansicht.value) return false
+  dir.value = keys.indexOf(a) > keys.indexOf(ansicht.value) ? 'next' : 'prev'
+  ansicht.value = a
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+  return true
 }
 
-const setOpen = (d: AwardDef, open: boolean) => {
-  if (open) openLists.value.add(d.type)
-  else openLists.value.delete(d.type)
+function select(a: AwardAnsicht) {
+  if (show(a)) router.replace({ query: { ...route.query, ansicht: a === keys[0] ? undefined : a }, hash: '' })
 }
+
+// links from the app menu change only the query (and hash), the page stays mounted
+watch(() => route.query.ansicht, (q) => {
+  if (!route.path.startsWith('/awards')) return // leaving the page
+  show(isAwardAnsicht(q) ? q : keys[0]!)
+})
+
+// swipe left → next tab, right → previous one (the timelines that scroll sideways are left alone)
+useHorizontalSwipe((d) => {
+  const a = keys[keys.indexOf(ansicht.value) + (d === 'left' ? 1 : -1)]
+  if (a) select(a)
+  else edgeBump(d, content.value)
+})
 </script>
 
 <template>
-  <AppPage
-    title="Awards"
-    description="Alle Auszeichnungen für Brauhäuser und Mitglieder, wie sie vergeben werden und wer sie bekommen hat"
-  >
-    <!-- jump to a section -->
-    <nav
-      class="flex flex-wrap gap-2"
-      aria-label="Award-Bereiche"
-    >
-      <NuxtLink
-        v-for="s in sections"
-        :key="s.scope"
-        :to="`#${s.id}`"
-        class="inline-flex items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm font-medium shadow-xs transition-colors hover:bg-accent"
+  <AppPage title="Awards">
+    <template #header>
+      <Tabs
+        :model-value="ansicht"
+        class="mt-3"
+        @update:model-value="select($event as AwardAnsicht)"
       >
-        <component
-          :is="s.icon"
-          class="size-4 text-muted-foreground"
-          aria-hidden="true"
-        />
-        {{ s.nav }}
-        <span class="text-muted-foreground tabular-nums">{{ s.awards.length }}</span>
-      </NuxtLink>
-    </nav>
-
-    <section
-      v-for="s in sections"
-      :id="s.id"
-      :key="s.scope"
-      class="flex scroll-mt-20 flex-col gap-4"
-    >
-      <div class="flex flex-col gap-1">
-        <h2 class="text-xl font-semibold tracking-tight">
-          {{ s.title }}
-        </h2>
-        <p class="text-sm text-muted-foreground">
-          {{ s.description }}
-        </p>
-      </div>
-
-      <!-- cards in a row share their height (grid stretch); a row with an unfolded list lets go of that -->
-      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <Card
-          v-for="({ def: d, mentions }, i) in s.awards"
-          :id="d.type"
-          :key="d.type"
-          class="scroll-mt-20 transition-shadow"
-          :class="[target === d.type && 'ring-2 ring-primary', rowOpen(s.awards, i) && 'md:self-start']"
+        <!-- same folder tabs as on /analyse -->
+        <TabsList
+          class="grid h-auto w-full grid-cols-2 items-end gap-1 rounded-none border-b bg-transparent p-0 sm:flex sm:justify-start"
+          aria-label="Ansicht"
         >
-          <CardHeader>
-            <CardTitle class="flex items-center gap-3 text-lg">
-              <span
-                class="grid size-9 shrink-0 place-items-center rounded-lg text-black"
-                :style="{ background: TONE_COLOR[d.tone] }"
-              >
-                <component
-                  :is="d.icon"
-                  class="size-5"
-                  aria-hidden="true"
-                />
-              </span>
-              {{ d.label }}
-            </CardTitle>
-            <CardDescription>{{ d.hint }}</CardDescription>
-          </CardHeader>
-          <CardContent class="flex flex-1 flex-col gap-3">
-            <p
-              v-if="d.explain"
-              class="text-sm leading-relaxed"
-            >
-              {{ d.explain }}
-            </p>
-
-            <p
-              v-if="!mentions.length"
-              class="mt-auto rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground"
-            >
-              Noch nicht vergeben
-            </p>
-            <Collapsible
-              v-else
-              class="mt-auto"
-              :open="openLists.has(d.type)"
-              @update:open="setOpen(d, $event)"
-            >
-              <CollapsibleTrigger class="group flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm font-medium transition-colors hover:bg-accent">
-                {{ mentions.length === 1 ? '1 Erwähnung' : `Alle ${mentions.length} Erwähnungen` }}
-                <ChevronDown
-                  class="size-4 transition-transform duration-200 group-data-[state=open]:rotate-180"
-                  aria-hidden="true"
-                />
-              </CollapsibleTrigger>
-              <CollapsibleContent class="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
-                <ul class="mt-2 flex flex-col divide-y text-sm">
-                  <li
-                    v-for="m in mentions"
-                    :key="m.key"
-                  >
-                    <NuxtLink
-                      :to="m.to"
-                      class="-mx-2 flex items-center justify-between gap-3 rounded-md px-2 py-2 transition-colors hover:bg-accent"
-                    >
-                      <span class="flex min-w-0 flex-col">
-                        <span class="truncate font-medium">{{ m.title }}</span>
-                        <span
-                          v-if="m.date || m.note"
-                          class="truncate text-xs text-muted-foreground"
-                        >
-                          {{ [m.date && formatDate(m.date), m.note].filter(Boolean).join(' · ') }}
-                        </span>
-                      </span>
-                      <span
-                        v-if="m.detail"
-                        class="shrink-0 text-right text-muted-foreground tabular-nums"
-                      >{{ m.detail }}</span>
-                    </NuxtLink>
-                  </li>
-                </ul>
-              </CollapsibleContent>
-            </Collapsible>
-          </CardContent>
-        </Card>
+          <TabsTrigger
+            v-for="a in AWARD_ANSICHTEN"
+            :key="a.key"
+            :value="a.key"
+            class="-mb-px h-11 cursor-pointer gap-1.5 rounded-t-lg rounded-b-none border border-b-0 border-border bg-muted/60 px-2 text-base text-muted-foreground shadow-none transition-colors hover:bg-muted hover:text-foreground data-[state=active]:h-12 data-[state=active]:border-b data-[state=active]:border-b-background data-[state=active]:bg-background data-[state=active]:font-semibold data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:hover:bg-background data-[state=active]:hover:text-foreground sm:flex-none sm:px-5"
+          >
+            {{ a.label }}
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <p class="mt-1 text-sm text-muted-foreground">
+        {{ aktiv.hint }}
+      </p>
+      <!-- phones: it can be swiped - the other tab with an arrow (also tappable) and a dot per tab -->
+      <div class="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-sm sm:hidden">
+        <button
+          v-if="prev"
+          type="button"
+          class="flex min-w-0 items-center gap-0.5 justify-self-start text-muted-foreground"
+          @click="select(prev.key)"
+        >
+          <ChevronLeft
+            class="size-4 shrink-0 animate-[swipe-hint-left_1.6s_ease-in-out_infinite]"
+            aria-hidden="true"
+          />
+          <span class="truncate">{{ prev.label }}</span>
+        </button>
+        <span v-else />
+        <span
+          class="flex items-center gap-1.5"
+          aria-hidden="true"
+        >
+          <span
+            v-for="a in AWARD_ANSICHTEN"
+            :key="a.key"
+            class="h-1.5 rounded-full transition-all duration-200"
+            :class="a.key === ansicht ? 'w-4 bg-foreground' : 'w-1.5 bg-muted-foreground/40'"
+          />
+        </span>
+        <button
+          v-if="next"
+          type="button"
+          class="flex min-w-0 items-center gap-0.5 justify-self-end text-muted-foreground"
+          @click="select(next.key)"
+        >
+          <span class="truncate">{{ next.label }}</span>
+          <ChevronRight
+            class="size-4 shrink-0 animate-[swipe-hint-right_1.6s_ease-in-out_infinite]"
+            aria-hidden="true"
+          />
+        </button>
+        <span v-else />
       </div>
-    </section>
+      <p class="sr-only">
+        Wischen wechselt die Ansicht.
+      </p>
+    </template>
+
+    <Transition
+      :name="`slide-${dir}`"
+      mode="out-in"
+    >
+      <div
+        :key="ansicht"
+        ref="content"
+      >
+        <AwardsUebersicht v-if="ansicht === 'uebersicht'" />
+        <AwardsVerlauf v-else />
+      </div>
+    </Transition>
   </AppPage>
 </template>
+
+<style scoped>
+.slide-next-enter-active,
+.slide-next-leave-active,
+.slide-prev-enter-active,
+.slide-prev-leave-active {
+  transition: transform 180ms ease, opacity 180ms ease;
+}
+.slide-next-enter-from,
+.slide-prev-leave-to {
+  transform: translateX(2rem);
+  opacity: 0;
+}
+.slide-next-leave-to,
+.slide-prev-enter-from {
+  transform: translateX(-2rem);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide-next-enter-active,
+  .slide-next-leave-active,
+  .slide-prev-enter-active,
+  .slide-prev-leave-active {
+    transition: none;
+  }
+}
+</style>

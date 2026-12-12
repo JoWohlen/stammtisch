@@ -3,6 +3,7 @@ import type { Component } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { Award, Beer, CalendarDays, ChartLine, ChevronDown, History, House, MapPin, Menu, Moon, QrCode, ScrollText, Search, Settings, Star, Store, Users, X } from '@lucide/vue'
 import { onClickOutside, onKeyStroke, useColorMode, useEventListener } from '@vueuse/core'
+import { awardAnsichtRoute } from '@/lib/award-ansichten'
 import { isKategorie, KATEGORIE_KEYS, KATEGORIEN, kategorieRoute, type Kategorie } from '@/lib/analyse-kategorien'
 import { ICON_COLOR } from '@/lib/icon-colors'
 import { byDate } from '@/lib/stats'
@@ -33,15 +34,22 @@ const analyseSub: SubEntry[] = KATEGORIEN.map(k => ({
   ...KATEGORIE_ICON[k.key],
   current: () => route.path.startsWith('/analyse') && aktiveKategorie.value === k.key,
 }))
-/** the two sections of the Awards page (ids as in pages/awards.vue) */
+/** the two sections of the Awards page's Übersicht (ids as in components/awards/Uebersicht.vue), and its Verlauf tab */
 const awardsSub: SubEntry[] = [
   { key: 'brauhaeuser', label: 'Brauhäuser', icon: Store, color: ICON_COLOR.orte },
   { key: 'mitglieder', label: 'Mitglieder', icon: Users, color: ICON_COLOR.personen },
-].map(a => ({
+].map<SubEntry>(a => ({
   ...a,
   to: `/awards#${a.key}`,
-  current: () => route.path.startsWith('/awards') && route.hash === `#${a.key}`,
-}))
+  current: () => route.path.startsWith('/awards') && !route.query.ansicht && route.hash === `#${a.key}`,
+})).concat({
+  key: 'verlauf',
+  label: 'Verlauf',
+  to: awardAnsichtRoute('verlauf'),
+  icon: History,
+  color: 'text-yellow-500',
+  current: () => route.path.startsWith('/awards') && route.query.ansicht === 'verlauf',
+})
 
 const pages = [
   { to: '/', label: 'Übersicht', icon: House, color: 'text-sky-500' },
@@ -92,7 +100,7 @@ const close = () => {
 const toggle = () => {
   if (open.value) return close()
   // on a page with sections they are shown right away
-  subOpen.value = pages.find(p => 'sub' in p && isActive(p.to))?.to ?? null
+  subOpen.value = pages.find(p => 'sub' in p && isActive(p.to, 'section' in p ? p.section : undefined))?.to ?? null
   open.value = true
 }
 
@@ -221,7 +229,7 @@ const toggleNightMode = () => {
                 <div
                   v-if="'sub' in p"
                   class="flex items-center rounded-md text-sm transition-colors"
-                  :class="isActive(p.to) ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'"
+                  :class="isActive(p.to, 'section' in p ? p.section : undefined) ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'"
                 >
                   <NuxtLink
                     :to="p.to"
