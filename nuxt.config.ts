@@ -13,6 +13,7 @@ const detailRoutes = (): string[] => {
   return [
     '/analyse',
     '/awards',
+    '/changelog',
     '/satzung',
     '/teilen',
     '/timeline',

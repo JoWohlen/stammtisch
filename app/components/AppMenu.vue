@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
-import { Award, Beer, CalendarDays, ChartLine, ChevronDown, History, House, MapPin, Menu, Moon, QrCode, ScrollText, Search, Settings, Star, Store, Users, X } from '@lucide/vue'
+import { Award, Beer, CalendarDays, ChartLine, ChevronDown, History, House, MapPin, Menu, Moon, QrCode, ScrollText, Search, Settings, Sparkles, Star, Store, Users, X } from '@lucide/vue'
 import { onClickOutside, onKeyStroke, useColorMode, useEventListener } from '@vueuse/core'
 import { awardAnsichtRoute } from '@/lib/award-ansichten'
+import { APP_VERSION } from '@/lib/changelog'
 import { isKategorie, KATEGORIE_KEYS, KATEGORIEN, kategorieRoute, type Kategorie } from '@/lib/analyse-kategorien'
 import { ICON_COLOR } from '@/lib/icon-colors'
 import { byDate } from '@/lib/stats'
@@ -65,6 +66,7 @@ const pages = [
 /** below the divider, above the settings */
 const extras = [
   { to: '/teilen', label: 'Teilen', icon: QrCode, color: 'text-foreground dark:text-white' },
+  { to: '/changelog', label: 'Changelog', icon: Sparkles, color: 'text-fuchsia-500', note: `v${APP_VERSION}` },
 ]
 
 const open = ref(false)
@@ -300,6 +302,10 @@ const toggleNightMode = () => {
                     aria-hidden="true"
                   />
                   {{ p.label }}
+                  <span
+                    v-if="'note' in p"
+                    class="ml-auto text-xs font-normal text-muted-foreground tabular-nums"
+                  >{{ p.note }}</span>
                 </NuxtLink>
               </template>
             </template>

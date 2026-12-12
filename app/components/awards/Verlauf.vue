@@ -284,8 +284,8 @@ const toggle = (type: string) => {
             </div>
 
             <div
-              class="mt-2 grid gap-x-4"
-              :class="s.scope === 'mitglied' ? 'grid-cols-[6.5rem_1fr]' : 'grid-cols-[8rem_1fr] sm:grid-cols-[11rem_1fr]'"
+              class="mt-2 grid gap-x-2 sm:gap-x-3"
+              :class="s.scope === 'mitglied' ? 'grid-cols-[4.5rem_1fr] sm:grid-cols-[6rem_1fr]' : 'grid-cols-[6rem_1fr] sm:grid-cols-[9rem_1fr]'"
             >
               <div class="flex min-w-0 flex-col gap-px sm:gap-0.5">
                 <span
@@ -347,7 +347,7 @@ const toggle = (type: string) => {
             <div
               v-if="openRows.has(a.type)"
               class="mt-3"
-              :class="s.scope === 'mitglied' ? 'md:ml-[7.5rem]' : 'md:ml-[12rem]'"
+              :class="s.scope === 'mitglied' ? 'md:ml-[6.5rem]' : 'md:ml-[9.5rem]'"
             >
               <ul class="flex flex-col divide-y text-sm">
                 <li
