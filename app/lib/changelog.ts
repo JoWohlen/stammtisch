@@ -11,7 +11,16 @@ export interface Release {
  */
 export const CHANGELOG: [Release, ...Release[]] = [
   {
-    version: '1.8.2',
+    version: '1.2.0',
+    changes: [
+      'Neue Seite Tools: zwischen den Tools kann man wischen, und das Menü führt direkt zu jedem',
+      'Kostenrechner: Bier und Trinkgeld eingeben, sehen, was jeder zahlt, und das Ergebnis teilen',
+      'Auslosung: zieht zufällige Namen aus den Mitgliedern',
+      'Das Menü ist nach Bereichen sortiert, und die Suche ist jetzt oben neben dem Menü',
+    ],
+  },
+  {
+    version: '1.1.0',
     changes: [
       'Verlauf der Awards: wer welchen Award wann hatte, mit einem Kästchen pro Stammtisch wie bei der Anwesenheit',
       'Awards haben zwei Ansichten, Übersicht und Verlauf, zwischen denen man wischen kann',
@@ -25,7 +34,7 @@ export const CHANGELOG: [Release, ...Release[]] = [
     ],
   },
   {
-    version: '1.6.0',
+    version: '1.0.0',
     changes: [
       'Die Timeline verrät, wer als Nächstes plant',
       'Das Menü führt direkt zu den einzelnen Bereichen von Analyse und Awards',
@@ -34,7 +43,7 @@ export const CHANGELOG: [Release, ...Release[]] = [
     ],
   },
   {
-    version: '1.5.0',
+    version: '0.9.0',
     changes: [
       'Timeline mit allen Stammtischen und ihren Höhepunkten',
       'Seite zum Teilen mit QR-Code',
@@ -43,7 +52,7 @@ export const CHANGELOG: [Release, ...Release[]] = [
     ],
   },
   {
-    version: '1.4.0',
+    version: '0.8.0',
     changes: [
       'Menü und Nachtmodus',
       'Eigene Seite für alle Awards mit Erklärung',
@@ -52,14 +61,14 @@ export const CHANGELOG: [Release, ...Release[]] = [
     ],
   },
   {
-    version: '1.3.0',
+    version: '0.7.0',
     changes: [
       'Diagramme lassen sich im Vollbild öffnen',
       'Karte überarbeitet, mit besserem Zoom',
     ],
   },
   {
-    version: '1.2.0',
+    version: '0.6.0',
     changes: [
       'Suche nach Brauhäusern',
       'Anwesenheit: wer wann dabei war',
@@ -69,7 +78,7 @@ export const CHANGELOG: [Release, ...Release[]] = [
     ],
   },
   {
-    version: '1.1.0',
+    version: '0.5.0',
     changes: [
       'Die ersten Awards für Stammtische',
       'Fun Facts auf der Übersicht',
@@ -78,7 +87,7 @@ export const CHANGELOG: [Release, ...Release[]] = [
     ],
   },
   {
-    version: '1.0.0',
+    version: '0.4.0',
     changes: [
       'Übersicht mit den wichtigsten Zahlen',
       'Seiten für jedes Brauhaus und jedes Mitglied',

@@ -17,6 +17,7 @@ const detailRoutes = (): string[] => {
     '/satzung',
     '/teilen',
     '/timeline',
+    '/tools',
     ...new Set(visits.map(v => `/brauhaus/${v.slug}`)),
     ...participants.map(p => `/teilnehmer/${p.slug}`),
   ]

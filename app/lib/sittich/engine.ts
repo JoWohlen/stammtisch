@@ -46,7 +46,7 @@ interface Bird {
 export interface SittichOptions {
   /** a click here sets off the explosion instead of scaring the bird away */
   isNukePage: () => boolean
-  /** the bar holding the logo and the menu button (default: the perch's parent) */
+  /** the bar holding the logo and the buttons (default: the perch's parent) */
   bar?: () => HTMLElement | null | undefined
 }
 
@@ -78,14 +78,14 @@ export function createSittichScene(perch: HTMLElement, opts: SittichOptions): Si
     if (!b.dead) fn()
   }, ms)
 
-  /** free stretch of the line between the logo and the menu button */
+  /** free stretch of the line between the logo and the buttons (Suche, Menü) */
   const bounds = (sc: number) => {
     const box = perch.getBoundingClientRect()
     const bar = opts.bar?.() ?? perch.parentElement
     const logo = bar?.querySelector('a')?.getBoundingClientRect()
-    const button = bar?.querySelector('button')?.getBoundingClientRect()
+    const buttons = bar?.querySelector('[data-bar-actions]')?.getBoundingClientRect()
     const min = (logo ? logo.right - box.left : 0) + 8
-    const max = (button ? button.left - box.left : box.width) - SPRITE_W * sc - 8
+    const max = (buttons ? buttons.left - box.left : box.width) - SPRITE_W * sc - 8
     return max > min ? { min, max } : { min: 8, max: Math.max(8, box.width - SPRITE_W * sc - 8) }
   }
 

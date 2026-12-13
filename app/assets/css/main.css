@@ -181,7 +181,7 @@
   }
 }
 
-/* the arrows of the swipe hint nudge outwards now and then (used by Tailwind animate-[…] classes on /analyse and /awards) */
+/* the arrows of the swipe hint nudge outwards now and then (used by Tailwind animate-[…] classes on /analyse, /awards and /tools) */
 @keyframes swipe-hint-left {
   0%, 60%, 100% { transform: translateX(0); }
   75% { transform: translateX(-3px); }

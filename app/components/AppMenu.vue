@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
-import { Award, Beer, CalendarDays, ChartLine, ChevronDown, History, House, MapPin, Menu, Moon, QrCode, ScrollText, Search, Settings, Sparkles, Star, Store, Users, X } from '@lucide/vue'
+import { Award, Beer, Calculator, CalendarDays, ChartLine, ChevronDown, Dices, History, House, MapPin, Menu, Milestone, Moon, QrCode, ScrollText, Search, Sparkles, Star, Store, Users, Wrench, X } from '@lucide/vue'
 import { onClickOutside, onKeyStroke, useColorMode, useEventListener } from '@vueuse/core'
 import { awardAnsichtRoute } from '@/lib/award-ansichten'
 import { APP_VERSION } from '@/lib/changelog'
 import { isKategorie, KATEGORIE_KEYS, KATEGORIEN, kategorieRoute, type Kategorie } from '@/lib/analyse-kategorien'
 import { ICON_COLOR } from '@/lib/icon-colors'
 import { byDate } from '@/lib/stats'
+import { isTool, TOOL_KEYS, toolRoute, TOOLS, type Tool } from '@/lib/tools'
 
 const { participants, visits } = useStammtisch()
 /** members in the usual order, Stammtische oldest first */
@@ -52,26 +53,80 @@ const awardsSub: SubEntry[] = [
   current: () => route.path.startsWith('/awards') && route.query.ansicht === 'verlauf',
 })
 
-const pages = [
-  { to: '/', label: 'Übersicht', icon: House, color: 'text-sky-500' },
-  // straight to the first member / the first Stammtisch; swiping there goes on in this order
-  { to: memberPaths[0]!, label: 'Mitglieder', icon: Users, color: ICON_COLOR.personen, section: '/teilnehmer/', browse: memberPaths },
-  { to: visitPaths[0]!, label: 'Stammtische', icon: Beer, color: ICON_COLOR.bier, section: '/brauhaus/', browse: visitPaths },
-  { to: '/analyse', label: 'Analyse', icon: ChartLine, color: 'text-indigo-500 dark:text-indigo-400', sub: analyseSub },
-  { to: '/satzung', label: 'Satzung', icon: ScrollText, color: 'text-orange-500' },
-  { to: '/awards', label: 'Awards', icon: Award, color: 'text-yellow-500', sub: awardsSub },
-  { to: '/timeline', label: 'Timeline', icon: History, color: 'text-teal-500' },
-  { to: '/suche', label: 'Suche', icon: Search, color: 'text-blue-500' },
+const TOOL_ICON: Record<Tool, { icon: Component, color: string }> = {
+  kostenrechner: { icon: Calculator, color: ICON_COLOR.geld },
+  auslosung: { icon: Dices, color: ICON_COLOR.personen },
+}
+const aktivesTool = computed(() => (isTool(route.query.tool) ? route.query.tool : TOOL_KEYS[0]))
+const toolsSub: SubEntry[] = TOOLS.map(t => ({
+  key: t.key,
+  label: t.label,
+  to: toolRoute(t.key),
+  ...TOOL_ICON[t.key],
+  current: () => route.path.startsWith('/tools') && aktivesTool.value === t.key,
+}))
+
+/** '/' only matches itself, every other path also the pages below it */
+const onPath = (path: string) => () => path === '/' ? route.path === '/' : route.path.startsWith(path)
+
+interface Entry {
+  key: string
+  label: string
+  to: RouteLocationRaw
+  icon: Component
+  color: string
+  current: () => boolean
+  /** pages to swipe through from there, in this order */
+  browse?: string[]
+  /** sections, folded out under the entry */
+  sub?: SubEntry[]
+  /** small text on the right */
+  note?: string
+}
+
+/** the menu, grouped by what the entries are for, with a line between the groups; their labels are only for screen readers (the Suche sits in the bar itself) */
+const groups: { label?: string, entries: Entry[] }[] = [
+  {
+    entries: [
+      { key: 'uebersicht', to: '/', label: 'Übersicht', icon: House, color: 'text-sky-500', current: onPath('/') },
+    ],
+  },
+  {
+    label: 'Stammtisch',
+    entries: [
+      // straight to the first Stammtisch / the first member; swiping there goes on in this order
+      { key: 'stammtische', to: visitPaths[0]!, label: 'Stammtische', icon: Beer, color: ICON_COLOR.bier, current: onPath('/brauhaus/'), browse: visitPaths },
+      { key: 'mitglieder', to: memberPaths[0]!, label: 'Mitglieder', icon: Users, color: ICON_COLOR.personen, current: onPath('/teilnehmer/'), browse: memberPaths },
+      { key: 'timeline', to: '/timeline', label: 'Timeline', icon: Milestone, color: 'text-teal-500', current: onPath('/timeline') },
+      { key: 'satzung', to: '/satzung', label: 'Satzung', icon: ScrollText, color: 'text-orange-500', current: onPath('/satzung') },
+    ],
+  },
+  {
+    label: 'Auswertung',
+    entries: [
+      { key: 'analyse', to: '/analyse', label: 'Analyse', icon: ChartLine, color: 'text-indigo-500 dark:text-indigo-400', current: onPath('/analyse'), sub: analyseSub },
+      { key: 'awards', to: '/awards', label: 'Awards', icon: Award, color: 'text-yellow-500', current: onPath('/awards'), sub: awardsSub },
+    ],
+  },
+  {
+    label: 'Tools',
+    entries: [
+      { key: 'tools', to: '/tools', label: 'Tools', icon: Wrench, color: 'text-rose-500', current: onPath('/tools'), sub: toolsSub },
+    ],
+  },
+  {
+    // the Nachtmodus switch follows below these
+    label: 'App',
+    entries: [
+      { key: 'teilen', to: '/teilen', label: 'Teilen', icon: QrCode, color: 'text-foreground dark:text-white', current: onPath('/teilen') },
+      { key: 'changelog', to: '/changelog', label: 'Changelog', icon: Sparkles, color: 'text-fuchsia-500', current: onPath('/changelog'), note: `v${APP_VERSION}` },
+    ],
+  },
 ]
-/** below the divider, above the settings */
-const extras = [
-  { to: '/teilen', label: 'Teilen', icon: QrCode, color: 'text-foreground dark:text-white' },
-  { to: '/changelog', label: 'Changelog', icon: Sparkles, color: 'text-fuchsia-500', note: `v${APP_VERSION}` },
-]
+const onSuche = computed(onPath('/suche'))
 
 const open = ref(false)
-const settingsOpen = ref(false)
-/** the entry (its `to`) whose sections are folded out, at most one */
+/** the entry (its `key`) whose sections are folded out, at most one */
 const subOpen = ref<string | null>(null)
 const root = useTemplateRef<HTMLElement>('root')
 const bar = useTemplateRef<HTMLElement>('bar')
@@ -97,12 +152,11 @@ watch(hidden, h => document.documentElement.style.setProperty('--app-header-h', 
 
 const close = () => {
   open.value = false
-  settingsOpen.value = false
 }
 const toggle = () => {
   if (open.value) return close()
   // on a page with sections they are shown right away
-  subOpen.value = pages.find(p => 'sub' in p && isActive(p.to, 'section' in p ? p.section : undefined))?.to ?? null
+  subOpen.value = groups.flatMap(g => g.entries).find(e => e.sub && e.current())?.key ?? null
   open.value = true
 }
 
@@ -114,9 +168,6 @@ watch(() => route.fullPath, () => {
   close()
   hidden.value = false
 })
-/** `section`: the entry stands for all pages under that path (every member, every Stammtisch) */
-const isActive = (to: string, section?: string) =>
-  to === '/' ? route.path === '/' : route.path.startsWith(section ?? to)
 // 'auto' follows the OS until the switch is flipped once
 const mode = useColorMode({ storageKey: 'stammtisch-theme' })
 const nightMode = computed({
@@ -180,28 +231,48 @@ const toggleNightMode = () => {
         Stammtisch
       </NuxtLink>
 
-      <button
-        type="button"
-        class="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium shadow-xs transition-colors hover:bg-accent"
-        :class="open ? 'bg-accent' : 'bg-background'"
-        :aria-expanded="open"
-        aria-controls="app-menu-panel"
-        @click="toggle"
+      <!-- data-bar-actions: the Sittich lands left of it (lib/sittich/engine.ts) -->
+      <div
+        data-bar-actions
+        class="flex items-center gap-2"
       >
-        <span class="relative size-4">
-          <Menu
-            class="absolute inset-0 size-4 transition duration-200"
-            :class="open ? 'scale-50 rotate-90 opacity-0' : ''"
+        <NuxtLink
+          to="/suche"
+          class="grid size-9 place-items-center rounded-md border shadow-xs transition-colors hover:bg-accent"
+          :class="onSuche ? 'bg-accent' : 'bg-background'"
+          :aria-current="onSuche ? 'page' : undefined"
+          aria-label="Suche"
+          title="Suche"
+          @click="close"
+        >
+          <Search
+            class="size-4"
             aria-hidden="true"
           />
-          <X
-            class="absolute inset-0 size-4 transition duration-200"
-            :class="open ? '' : 'scale-50 -rotate-90 opacity-0'"
-            aria-hidden="true"
-          />
-        </span>
-        Menü
-      </button>
+        </NuxtLink>
+        <button
+          type="button"
+          class="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium shadow-xs transition-colors hover:bg-accent"
+          :class="open ? 'bg-accent' : 'bg-background'"
+          :aria-expanded="open"
+          aria-controls="app-menu-panel"
+          @click="toggle"
+        >
+          <span class="relative size-4">
+            <Menu
+              class="absolute inset-0 size-4 transition duration-200"
+              :class="open ? 'scale-50 rotate-90 opacity-0' : ''"
+              aria-hidden="true"
+            />
+            <X
+              class="absolute inset-0 size-4 transition duration-200"
+              :class="open ? '' : 'scale-50 -rotate-90 opacity-0'"
+              aria-hidden="true"
+            />
+          </span>
+          Menü
+        </button>
+      </div>
 
       <!-- fold-out: grid-rows 0fr → 1fr animates to the content's natural height -->
       <div
@@ -211,157 +282,133 @@ const toggleNightMode = () => {
         :inert="!open"
       >
         <div class="overflow-hidden rounded-xl shadow-lg">
+          <!-- scrolls itself on small screens: it hangs on the sticky bar, so the page can't scroll it -->
           <nav
-            class="flex flex-col gap-0.5 rounded-xl border bg-popover p-1.5 text-popover-foreground"
+            class="flex max-h-[calc(100dvh-5rem)] flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-xl border bg-popover p-1.5 text-popover-foreground"
             aria-label="Hauptmenü"
           >
-            <template
-              v-for="(group, gi) in [pages, extras]"
+            <div
+              v-for="(group, gi) in groups"
               :key="gi"
+              class="flex flex-col gap-0.5"
+              :role="group.label ? 'group' : undefined"
+              :aria-label="group.label"
             >
               <div
                 v-if="gi > 0"
                 class="mx-2 my-1 h-px bg-border"
+                aria-hidden="true"
               />
               <template
-                v-for="p in group"
-                :key="p.to"
+                v-for="e in group.entries"
+                :key="e.key"
               >
                 <!-- entry with sections: the label opens the page, the chevron folds the sections -->
-                <div
-                  v-if="'sub' in p"
-                  class="flex items-center rounded-md text-sm transition-colors"
-                  :class="isActive(p.to, 'section' in p ? p.section : undefined) ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'"
-                >
-                  <NuxtLink
-                    :to="p.to"
-                    class="flex flex-1 items-center gap-3 py-2 pl-3"
+                <template v-if="e.sub">
+                  <div
+                    class="flex items-center rounded-md text-sm transition-colors"
+                    :class="e.current() ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'"
                   >
-                    <component
-                      :is="p.icon"
-                      class="size-4"
-                      :class="p.color"
-                      aria-hidden="true"
-                    />
-                    {{ p.label }}
-                  </NuxtLink>
-                  <button
-                    type="button"
-                    class="grid h-9 w-10 place-items-center rounded-md"
-                    :aria-expanded="subOpen === p.to"
-                    :aria-controls="`app-menu-sub-${p.label}`"
-                    :aria-label="`${p.label}: Bereiche ${subOpen === p.to ? 'zuklappen' : 'aufklappen'}`"
-                    @click="subOpen = subOpen === p.to ? null : p.to"
-                  >
-                    <ChevronDown
-                      class="size-4 transition-transform duration-200"
-                      :class="subOpen === p.to ? 'rotate-180' : ''"
-                      aria-hidden="true"
-                    />
-                  </button>
-                </div>
-                <div
-                  v-if="'sub' in p"
-                  :id="`app-menu-sub-${p.label}`"
-                  class="grid transition-all duration-200 ease-out"
-                  :class="subOpen === p.to ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'"
-                  :inert="subOpen !== p.to"
-                >
-                  <div class="flex flex-col gap-0.5 overflow-hidden">
                     <NuxtLink
-                      v-for="k in p.sub"
-                      :key="k.key"
-                      :to="k.to"
-                      class="flex items-center gap-2.5 rounded-md py-1.5 pr-3 pl-10 text-sm transition-colors"
-                      :class="k.current() ? 'font-medium text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'"
-                      :aria-current="k.current() ? 'page' : undefined"
-                      @click="close"
+                      :to="e.to"
+                      class="flex flex-1 items-center gap-3 py-2 pl-3"
                     >
                       <component
-                        :is="k.icon"
-                        class="size-3.5"
-                        :class="k.color"
+                        :is="e.icon"
+                        class="size-4"
+                        :class="e.color"
                         aria-hidden="true"
                       />
-                      {{ k.label }}
+                      {{ e.label }}
                     </NuxtLink>
-                  </div>
-                </div>
-                <NuxtLink
-                  v-else
-                  :to="p.to"
-                  class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors"
-                  :class="isActive(p.to, 'section' in p ? p.section : undefined) ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'"
-                  :aria-current="isActive(p.to, 'section' in p ? p.section : undefined) ? 'page' : undefined"
-                  @click="'browse' in p && p.browse && rememberOrder(p.browse)"
-                >
-                  <component
-                    :is="p.icon"
-                    class="size-4"
-                    :class="p.color"
-                    aria-hidden="true"
-                  />
-                  {{ p.label }}
-                  <span
-                    v-if="'note' in p"
-                    class="ml-auto text-xs font-normal text-muted-foreground tabular-nums"
-                  >{{ p.note }}</span>
-                </NuxtLink>
-              </template>
-            </template>
-
-            <button
-              type="button"
-              class="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-              :aria-expanded="settingsOpen"
-              aria-controls="app-menu-settings"
-              @click="settingsOpen = !settingsOpen"
-            >
-              <Settings
-                class="size-4 text-zinc-500 transition-transform duration-300 dark:text-zinc-400"
-                :class="settingsOpen ? 'rotate-90' : ''"
-                aria-hidden="true"
-              />
-              Einstellungen
-              <ChevronDown
-                class="ml-auto size-4 transition-transform duration-200"
-                :class="settingsOpen ? 'rotate-180' : ''"
-                aria-hidden="true"
-              />
-            </button>
-
-            <div
-              id="app-menu-settings"
-              class="grid transition-all duration-200 ease-out"
-              :class="settingsOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'"
-              :inert="!settingsOpen"
-            >
-              <div class="overflow-hidden">
-                <div class="flex items-center gap-3 py-2 pr-3 pl-10 text-sm">
-                  <Moon
-                    class="size-4 text-indigo-500 dark:text-indigo-400"
-                    aria-hidden="true"
-                  />
-                  <span id="nightmode-label">Nachtmodus</span>
-                  <!-- theme is only known in the browser; avoids a hydration mismatch -->
-                  <ClientOnly>
                     <button
                       type="button"
-                      role="switch"
-                      aria-labelledby="nightmode-label"
-                      :aria-checked="nightMode"
-                      class="relative ml-auto h-5 w-9 shrink-0 rounded-full transition-colors"
-                      :class="nightMode ? 'bg-primary' : 'bg-input'"
-                      @click="toggleNightMode"
+                      class="grid h-9 w-10 place-items-center rounded-md"
+                      :aria-expanded="subOpen === e.key"
+                      :aria-controls="`app-menu-sub-${e.key}`"
+                      :aria-label="`${e.label}: Bereiche ${subOpen === e.key ? 'zuklappen' : 'aufklappen'}`"
+                      @click="subOpen = subOpen === e.key ? null : e.key"
                     >
-                      <span
-                        class="absolute top-0.5 left-0.5 size-4 rounded-full bg-background shadow-sm transition-transform duration-200"
-                        :class="nightMode ? 'translate-x-4' : ''"
+                      <ChevronDown
+                        class="size-4 transition-transform duration-200"
+                        :class="subOpen === e.key ? 'rotate-180' : ''"
+                        aria-hidden="true"
                       />
                     </button>
-                  </ClientOnly>
-                </div>
-              </div>
+                  </div>
+                  <div
+                    :id="`app-menu-sub-${e.key}`"
+                    class="grid transition-all duration-200 ease-out"
+                    :class="subOpen === e.key ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'"
+                    :inert="subOpen !== e.key"
+                  >
+                    <div class="flex flex-col gap-0.5 overflow-hidden">
+                      <NuxtLink
+                        v-for="k in e.sub"
+                        :key="k.key"
+                        :to="k.to"
+                        class="flex items-center gap-2.5 rounded-md py-1.5 pr-3 pl-10 text-sm transition-colors"
+                        :class="k.current() ? 'font-medium text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'"
+                        :aria-current="k.current() ? 'page' : undefined"
+                        @click="close"
+                      >
+                        <component
+                          :is="k.icon"
+                          class="size-3.5"
+                          :class="k.color"
+                          aria-hidden="true"
+                        />
+                        {{ k.label }}
+                      </NuxtLink>
+                    </div>
+                  </div>
+                </template>
+                <NuxtLink
+                  v-else
+                  :to="e.to"
+                  class="flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors"
+                  :class="e.current() ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'"
+                  :aria-current="e.current() ? 'page' : undefined"
+                  @click="e.browse && rememberOrder(e.browse)"
+                >
+                  <component
+                    :is="e.icon"
+                    class="size-4"
+                    :class="e.color"
+                    aria-hidden="true"
+                  />
+                  {{ e.label }}
+                  <span
+                    v-if="e.note"
+                    class="ml-auto text-xs font-normal text-muted-foreground tabular-nums"
+                  >{{ e.note }}</span>
+                </NuxtLink>
+              </template>
+            </div>
+
+            <div class="flex items-center gap-3 px-3 py-2 text-sm text-muted-foreground">
+              <Moon
+                class="size-4 text-indigo-500 dark:text-indigo-400"
+                aria-hidden="true"
+              />
+              <span id="nightmode-label">Nachtmodus</span>
+              <!-- theme is only known in the browser; avoids a hydration mismatch -->
+              <ClientOnly>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-labelledby="nightmode-label"
+                  :aria-checked="nightMode"
+                  class="relative ml-auto h-5 w-9 shrink-0 rounded-full transition-colors"
+                  :class="nightMode ? 'bg-primary' : 'bg-input'"
+                  @click="toggleNightMode"
+                >
+                  <span
+                    class="absolute top-0.5 left-0.5 size-4 rounded-full bg-background shadow-sm transition-transform duration-200"
+                    :class="nightMode ? 'translate-x-4' : ''"
+                  />
+                </button>
+              </ClientOnly>
             </div>
           </nav>
         </div>
