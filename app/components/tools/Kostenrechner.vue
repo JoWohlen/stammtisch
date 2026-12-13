@@ -41,18 +41,21 @@ const ergebnis = computed(() => {
 })
 
 /** the message to share, null while there is nothing to share */
-const nachricht = computed(() => {
+const nachrichten = computed(() => {
   const e = ergebnis.value
   if (!e?.gesamt) return null
-  return abrechnungText({
+  const abrechnung = {
     posten: zeilen.value.map(z => ({ anzahl: z.anzahl!, preis: z.preis! })),
     trinkgeld: trinkgeldCents.value!,
     personen: personen.value,
     ohne: ohneBier.value,
     mitBier: e.mitBier,
     ohneBier: e.ohneBier,
-  })
+  }
+  return { fett: abrechnungText(abrechnung, true), schlicht: abrechnungText(abrechnung) }
 })
+/** for the share sheet and copying: the target is unknown there, so it is written for WhatsApp */
+const nachricht = computed(() => nachrichten.value?.fett ?? null)
 
 /** native share sheet (any messenger) — only offered on HTTPS (or localhost) */
 const canShare = ref(false)
@@ -69,11 +72,12 @@ const { copy, copied } = useClipboard({ legacy: true, copiedDuring: 2000 })
 /** fallback targets on phones when the native share sheet isn't available */
 const targetsOpen = ref(false)
 const targets = computed(() => {
-  const text = encodeURIComponent(nachricht.value ?? '')
+  const fett = encodeURIComponent(nachrichten.value?.fett ?? '')
+  const schlicht = encodeURIComponent(nachrichten.value?.schlicht ?? '')
   return [
-    { label: 'WhatsApp', icon: MessageCircle, href: `https://wa.me/?text=${text}` },
-    { label: 'SMS', icon: MessageSquare, href: `sms:?&body=${text}` },
-    { label: 'E-Mail', icon: Mail, href: `mailto:?subject=${encodeURIComponent('Stammtisch-Abrechnung')}&body=${text}` },
+    { label: 'WhatsApp', icon: MessageCircle, href: `https://wa.me/?text=${fett}` },
+    { label: 'SMS', icon: MessageSquare, href: `sms:?&body=${schlicht}` },
+    { label: 'E-Mail', icon: Mail, href: `mailto:?subject=${encodeURIComponent('Stammtisch-Abrechnung')}&body=${schlicht}` },
   ]
 })
 

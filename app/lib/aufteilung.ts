@@ -47,18 +47,27 @@ export interface Abrechnung extends Anteile {
   ohne: number
 }
 
-/** the calculation as a short chat message, plain text so it looks right in every messenger; entries without a price are left out */
-export function abrechnungText(a: Abrechnung): string {
+/**
+ * The calculation as a short chat message: what everyone pays first, then how it comes about.
+ * Entries without a price are left out. `fett` marks bold text the WhatsApp way (*text*); leave it off
+ * where the asterisks would just be shown (SMS, e-mail).
+ */
+export function abrechnungText(a: Abrechnung, fett = false): string {
+  const b = (text: string) => fett ? `*${text}*` : text
   const posten = a.posten.filter(p => p.anzahl * p.preis > 0)
+  const gesamt = posten.reduce((summe, p) => summe + p.anzahl * p.preis, a.trinkgeld)
   return [
-    'Stammtisch-Abrechnung',
-    ...posten.map(p => `Bier: ${p.anzahl} × ${formatCents(p.preis)} = ${formatCents(p.anzahl * p.preis)}`),
-    ...(a.trinkgeld ? [`Trinkgeld: ${formatCents(a.trinkgeld)}`] : []),
-    `Personen: ${a.personen}${a.ohne ? `, davon ${a.ohne} ohne Bier` : ''}`,
+    b('Stammtisch-Abrechnung'),
     '',
     ...(a.ohne
-      ? [`Pro Person mit Bier: ${formatCents(a.mitBier)}`, `Pro Person ohne Bier: ${formatCents(a.ohneBier)}`]
-      : [`Pro Person: ${formatCents(a.mitBier)}`]),
+      ? [b(`Mit Bier: ${formatCents(a.mitBier)} pro Person`), b(`Ohne Bier: ${formatCents(a.ohneBier)} pro Person`)]
+      : [b(`${formatCents(a.mitBier)} pro Person`)]),
     'Dazu kommt das eigene Essen, alkoholfreie Getränke und Kurze.',
+    '',
+    b('Rechnung'),
+    ...posten.map(p => `• Bier: ${p.anzahl} × ${formatCents(p.preis)} = ${formatCents(p.anzahl * p.preis)}`),
+    ...(a.trinkgeld ? [`• Trinkgeld: ${formatCents(a.trinkgeld)}`] : []),
+    `• Zusammen: ${formatCents(gesamt)}`,
+    `• Personen: ${a.personen}${a.ohne ? `, davon ${a.ohne} ohne Bier` : ''}`,
   ].join('\n')
 }

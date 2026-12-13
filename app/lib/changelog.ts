@@ -14,7 +14,7 @@ export const CHANGELOG: [Release, ...Release[]] = [
     version: '1.2.0',
     changes: [
       'Neue Seite Tools: zwischen den Tools kann man wischen, und das Menü führt direkt zu jedem',
-      'Kostenrechner: Bier und Trinkgeld eingeben, sehen, was jeder zahlt, und das Ergebnis teilen',
+      'Kostenrechner: Bier und Trinkgeld eingeben, sehen, was jeder zahlt, und das Ergebnis als übersichtliche Nachricht teilen',
       'Auslosung: zieht zufällige Namen aus den Mitgliedern',
       'Das Menü ist nach Bereichen sortiert, und die Suche ist jetzt oben neben dem Menü',
     ],
