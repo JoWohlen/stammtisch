@@ -60,8 +60,8 @@ export function abrechnungText(a: Abrechnung, fett = false): string {
     b('Stammtisch-Abrechnung'),
     '',
     ...(a.ohne
-      ? [b(`Mit Bier: ${formatCents(a.mitBier)} pro Person`), b(`Ohne Bier: ${formatCents(a.ohneBier)} pro Person`)]
-      : [b(`${formatCents(a.mitBier)} pro Person`)]),
+      ? [b(`Pro Person mit Bier: ${formatCents(a.mitBier)}`), b(`Pro Person ohne Bier: ${formatCents(a.ohneBier)}`)]
+      : [b(`Pro Person: ${formatCents(a.mitBier)}`)]),
     '',
     'Dazu kommen alle individuellen Ausgaben wie das eigene Essen, alkoholfreie Getränke oder Kurze.',
     '',
