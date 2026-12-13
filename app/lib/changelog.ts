@@ -16,7 +16,7 @@ export const CHANGELOG: [Release, ...Release[]] = [
       'Neue Seite Tools: zwischen den Tools kann man wischen, und das Menü führt direkt zu jedem',
       'Kostenrechner: Bier und Trinkgeld eingeben, sehen, was jeder zahlt, und das Ergebnis als übersichtliche Nachricht teilen',
       'Auslosung: zieht zufällige Namen aus den Mitgliedern',
-      'Das Menü ist nach Bereichen sortiert, und die Suche ist jetzt oben neben dem Menü',
+      'Das Menü ist nach Bereichen sortiert, und die Suche steht jetzt bei den Tools',
     ],
   },
   {

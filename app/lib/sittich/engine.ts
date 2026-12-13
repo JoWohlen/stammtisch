@@ -78,7 +78,7 @@ export function createSittichScene(perch: HTMLElement, opts: SittichOptions): Si
     if (!b.dead) fn()
   }, ms)
 
-  /** free stretch of the line between the logo and the buttons (Suche, Menü) */
+  /** free stretch of the line between the logo and the menu button */
   const bounds = (sc: number) => {
     const box = perch.getBoundingClientRect()
     const bar = opts.bar?.() ?? perch.parentElement

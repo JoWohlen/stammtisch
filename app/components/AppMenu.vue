@@ -84,7 +84,7 @@ interface Entry {
   note?: string
 }
 
-/** the menu, grouped by what the entries are for, with a line between the groups; their labels are only for screen readers (the Suche sits in the bar itself) */
+/** the menu, grouped by what the entries are for, with a line between the groups; their labels are only for screen readers */
 const groups: { label?: string, entries: Entry[] }[] = [
   {
     entries: [
@@ -111,6 +111,7 @@ const groups: { label?: string, entries: Entry[] }[] = [
   {
     label: 'Tools',
     entries: [
+      { key: 'suche', to: '/suche', label: 'Suche', icon: Search, color: ICON_COLOR.orte, current: onPath('/suche') },
       { key: 'tools', to: '/tools', label: 'Tools', icon: Wrench, color: 'text-rose-500', current: onPath('/tools'), sub: toolsSub },
     ],
   },
@@ -123,7 +124,6 @@ const groups: { label?: string, entries: Entry[] }[] = [
     ],
   },
 ]
-const onSuche = computed(onPath('/suche'))
 
 const open = ref(false)
 /** the entry (its `key`) whose sections are folded out, at most one */
@@ -236,20 +236,6 @@ const toggleNightMode = () => {
         data-bar-actions
         class="flex items-center gap-2"
       >
-        <NuxtLink
-          to="/suche"
-          class="grid size-9 place-items-center rounded-md border shadow-xs transition-colors hover:bg-accent"
-          :class="onSuche ? 'bg-accent' : 'bg-background'"
-          :aria-current="onSuche ? 'page' : undefined"
-          aria-label="Suche"
-          title="Suche"
-          @click="close"
-        >
-          <Search
-            class="size-4"
-            aria-hidden="true"
-          />
-        </NuxtLink>
         <button
           type="button"
           class="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium shadow-xs transition-colors hover:bg-accent"

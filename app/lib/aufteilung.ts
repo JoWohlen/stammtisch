@@ -62,7 +62,8 @@ export function abrechnungText(a: Abrechnung, fett = false): string {
     ...(a.ohne
       ? [b(`Mit Bier: ${formatCents(a.mitBier)} pro Person`), b(`Ohne Bier: ${formatCents(a.ohneBier)} pro Person`)]
       : [b(`${formatCents(a.mitBier)} pro Person`)]),
-    'Dazu kommt das eigene Essen, alkoholfreie Getränke und Kurze.',
+    '',
+    'Dazu kommen alle individuellen Ausgaben wie das eigene Essen, alkoholfreie Getränke oder Kurze.',
     '',
     b('Rechnung'),
     ...posten.map(p => `• Bier: ${p.anzahl} × ${formatCents(p.preis)} = ${formatCents(p.anzahl * p.preis)}`),
