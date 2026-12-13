@@ -11,13 +11,20 @@ export interface Release {
  */
 export const CHANGELOG: [Release, ...Release[]] = [
   {
+    version: '1.2.1',
+    changes: [
+      'Die App ist beim Öffnen schneller bereit, vor allem bei schlechtem Netz',
+      'Beim Öffnen wird immer die aktuelle Version geladen, auch wenn das Handy noch eine alte gespeichert hat',
+      'Die Versionsnummer steht jetzt oben in der Leiste neben dem Namen',
+    ],
+  },
+  {
     version: '1.2.0',
     changes: [
       'Neue Seite Tools: zwischen den Tools kann man wischen, und das Menü führt direkt zu jedem',
       'Kostenrechner: Bier und Trinkgeld eingeben, sehen, was jeder zahlt, und das Ergebnis als übersichtliche Nachricht teilen',
       'Auslosung: zieht zufällige Namen aus den Mitgliedern',
       'Das Menü ist nach Bereichen sortiert, und die Suche steht jetzt bei den Tools',
-      'Die App ist beim Öffnen schneller bereit, vor allem bei schlechtem Netz',
     ],
   },
   {

@@ -228,7 +228,10 @@ const toggleNightMode = () => {
             aria-hidden="true"
           />
         </span>
-        Stammtisch
+        <span>
+          Stammtisch
+          <span class="ml-0.5 text-xs font-normal tracking-normal text-muted-foreground tabular-nums">v{{ APP_VERSION }}</span>
+        </span>
       </NuxtLink>
 
       <!-- data-bar-actions: the Sittich lands left of it (lib/sittich/engine.ts) -->

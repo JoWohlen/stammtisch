@@ -1,6 +1,7 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import { existsSync, readFileSync } from 'node:fs'
 import tailwindcss from '@tailwindcss/vite'
+import { latestVersionScript } from './app/lib/latest-version'
 
 /** Every restaurant and participant page, so `nuxt generate` emits them even if nothing links to them. */
 const detailRoutes = (): string[] => {
@@ -23,7 +24,11 @@ const detailRoutes = (): string[] => {
   ]
 }
 
+/** the time of the build, so a page can tell whether another build is newer than itself (lib/latest-version.ts) */
+const buildId = String(Date.now())
+
 export default defineNuxtConfig({
+  buildId,
   modules: ['@nuxt/eslint', 'shadcn-nuxt'],
   devtools: { enabled: true },
   app: {
@@ -35,7 +40,11 @@ export default defineNuxtConfig({
       script: [{
         innerHTML: `try{var m=localStorage.getItem('stammtisch-theme');if(m==='dark'||((!m||m==='auto')&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`,
         tagPosition: 'head',
-      }],
+      },
+      // always the current version: an old saved page reloads itself (not in dev, which has no builds)
+      ...(process.env.NODE_ENV === 'production'
+        ? [{ innerHTML: latestVersionScript(buildId, process.env.NUXT_APP_BASE_URL || '/'), tagPosition: 'head' as const }]
+        : [])],
     },
   },
   css: ['~/assets/css/main.css'],
